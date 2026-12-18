@@ -14,6 +14,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Baixar o SumatraPDF (imprime o PDF na impressora certa)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force vendor | Out-Null
+          Invoke-WebRequest https://www.sumatrapdfreader.org/dl/rel/3.5.2/SumatraPDF-3.5.2-64.zip -OutFile sumatra.zip
+          Expand-Archive sumatra.zip -DestinationPath sumatra-tmp -Force
+          Copy-Item (Get-ChildItem sumatra-tmp -Filter *.exe -Recurse | Select-Object -First 1).FullName vendor/SumatraPDF.exe
       - name: Criar a tag da versão (se ainda não existir)
         shell: bash
         run: |

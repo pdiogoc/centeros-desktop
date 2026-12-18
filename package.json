@@ -1,7 +1,7 @@
 {
   "name": "centeros-desktop",
   "productName": "CenterOS",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "CenterOS para Windows: abre o sistema e imprime direto em cada impressora",
   "main": "main.js",
   "license": "MIT",
@@ -19,9 +19,35 @@
   "build": {
     "appId": "br.centercelulares.centeros",
     "productName": "CenterOS",
-    "files": ["main.js", "preload.js", "impressoras.html", "impressoras-preload.js"],
-    "win": { "target": "nsis", "icon": "build/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "CenterOS" },
-    "publish": [{ "provider": "github", "owner": "pdiogoc", "repo": "centeros-desktop", "releaseType": "release" }]
+    "files": [
+      "main.js",
+      "preload.js",
+      "impressoras.html",
+      "impressoras-preload.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "CenterOS"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "pdiogoc",
+        "repo": "centeros-desktop",
+        "releaseType": "release"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/SumatraPDF.exe",
+        "to": "SumatraPDF.exe"
+      }
+    ]
   }
 }

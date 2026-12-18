@@ -2,6 +2,8 @@
 const { app, BrowserWindow, Menu, ipcMain, shell, dialog } = require('electron')
 const path = require('path')
 const fs = require('fs')
+const os = require('os')
+const { execFile } = require('child_process')
 const { autoUpdater } = require('electron-updater')
 
 const SITE = 'https://center-celulares.vercel.app'
@@ -36,22 +38,56 @@ function prepararJanela(win) {
 }
 
 // --- impressão direta
+// Monta um PDF do tamanho exato da página (cupom 80 mm, A4, etiqueta) e manda pelo SumatraPDF.
+// Imprimir direto pelo Chromium ignora o tamanho do cupom em várias térmicas (sai papel em branco).
+function caminhoSumatra() {
+  const c = app.isPackaged ? path.join(process.resourcesPath, 'SumatraPDF.exe') : path.join(__dirname, 'vendor', 'SumatraPDF.exe')
+  return fs.existsSync(c) ? c : null
+}
+async function gerarPdf(wc, tipo) {
+  return wc.printToPDF({
+    printBackground: true,
+    preferCSSPageSize: true, // usa o @page do sistema (80 mm no cupom, tamanho da etiqueta)
+    pageSize: 'A4',          // só vale quando a página não diz o tamanho
+    margins: tipo === 'a4' ? { marginType: 'default' } : { marginType: 'none' },
+  })
+}
+function enviarPdf(pdf, nome, tipo) {
+  const sumatra = caminhoSumatra()
+  if (!sumatra) return Promise.resolve(false)
+  const arq = path.join(os.tmpdir(), `centeros-${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`)
+  fs.writeFileSync(arq, pdf)
+  const ajuste = tipo === 'a4' ? 'fit' : 'noscale'
+  return new Promise((res) => {
+    execFile(sumatra, ['-print-to', nome, '-print-settings', ajuste, '-silent', '-exit-when-done', arq], { timeout: 60000, windowsHide: true }, (err) => {
+      setTimeout(() => fs.unlink(arq, () => {}), 30000)
+      res(!err)
+    })
+  })
+}
+function imprimirChromium(wc, nome, tipo) {
+  const opcoes = { silent: true, deviceName: nome, printBackground: true }
+  if (tipo !== 'a4') opcoes.margins = { marginType: 'none' }
+  return new Promise((res) => wc.print(opcoes, (ok) => res(ok)))
+}
+async function imprimirEm(wc, nome, tipo) {
+  try {
+    if (await enviarPdf(await gerarPdf(wc, tipo), nome, tipo)) return true
+  } catch { /* tenta do outro jeito */ }
+  return imprimirChromium(wc, nome, tipo)
+}
+
 ipcMain.handle('imprimir', async (e, tipo) => {
   if (!TIPOS.includes(tipo) || !doSite(e.sender.getURL())) return { ok: false }
   const nome = lerCfg()[tipo]
   if (!nome) return { ok: false, erro: 'Impressora não escolhida' }
-  const opcoes = { silent: true, deviceName: nome, printBackground: true }
-  if (tipo !== 'a4') opcoes.margins = { marginType: 'none' }
-  return new Promise((res) => {
-    e.sender.print(opcoes, (ok, motivo) => {
-      const janela = BrowserWindow.fromWebContents(e.sender)
-      if (ok) {
-        avisar(`Enviado para ${nome}`)
-        if (janela && janela !== principal) setTimeout(() => { if (!janela.isDestroyed()) janela.close() }, 400)
-      }
-      res(ok ? { ok: true, impressora: nome } : { ok: false, erro: motivo })
-    })
-  })
+  const ok = await imprimirEm(e.sender, nome, tipo)
+  const janela = BrowserWindow.fromWebContents(e.sender)
+  if (ok) {
+    avisar(`Enviado para ${nome}`)
+    if (janela && janela !== principal) setTimeout(() => { if (!janela.isDestroyed()) janela.close() }, 400)
+  }
+  return ok ? { ok: true, impressora: nome } : { ok: false, erro: 'Falhou ao imprimir' }
 })
 
 // --- janela "Impressoras"
@@ -73,13 +109,14 @@ ipcMain.handle('cfg:testar', async (_e, tipo, nome) => {
   if (!TIPOS.includes(tipo) || !nome) return false
   const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true } })
   const largura = tipo === 'a4' ? '180mm' : '72mm'
-  const html = `<html><body style="font-family:Arial;width:${largura};margin:0 auto;padding:4mm 0">
+  const pagina = tipo === 'a4' ? '' : `<style>@page{size:80mm 60mm;margin:0}</style>`
+  const html = `<html><head>${pagina}</head><body style="font-family:Arial;width:${largura};margin:0 auto;padding:4mm 0">
     <h2 style="margin:0">CenterOS</h2><p>Teste de impressão: <b>${{ a4: 'OS e folhas A4', cupom: 'Cupom', etiqueta: 'Etiquetas' }[tipo]}</b></p>
     <p>${new Date().toLocaleString('pt-BR')}</p></body></html>`
   await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-  const opcoes = { silent: true, deviceName: nome, printBackground: true }
-  if (tipo !== 'a4') opcoes.margins = { marginType: 'none' }
-  return new Promise((res) => w.webContents.print(opcoes, (ok) => { w.destroy(); res(ok) }))
+  const ok = await imprimirEm(w.webContents, nome, tipo)
+  w.destroy()
+  return ok
 })
 
 function abrirImpressoras() {

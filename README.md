@@ -22,3 +22,8 @@ Configurações do Windows → Aplicativos → CenterOS → Desinstalar.
 Aumente `version` no `package.json` e crie a tag `vX.Y.Z`; o GitHub Actions gera e publica o instalador.
 
 Este repositório não guarda nenhum dado da loja.
+
+## Como imprime
+O programa monta um PDF do tamanho exato da página (cupom de 80 mm, A4 ou etiqueta) e envia pelo
+[SumatraPDF](https://www.sumatrapdfreader.org) (GPLv3, incluído no instalador sem modificações) para a impressora escolhida.
+Se isso falhar, tenta a impressão direta do navegador.
