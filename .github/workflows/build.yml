@@ -26,6 +26,10 @@ jobs:
         run: |
           v="v$(node -p "require('./package.json').version")"
           if ! git ls-remote --exit-code --tags origin "$v" >/dev/null; then git tag "$v" && git push origin "$v"; fi
+          # Cria a release antes dos uploads (senão os uploads paralelos criam duas)
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --title "$v" --notes "CenterOS para Windows $v"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run dist
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
