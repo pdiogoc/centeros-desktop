@@ -14,6 +14,11 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Criar a tag da versão (se ainda não existir)
+        shell: bash
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if ! git ls-remote --exit-code --tags origin "$v" >/dev/null; then git tag "$v" && git push origin "$v"; fi
       - run: npm run dist
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
