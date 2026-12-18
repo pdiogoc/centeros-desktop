@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Impressoras</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141a24;color:#e6e9ef;font-family:'Segoe UI',Arial,sans-serif;padding:24px 28px}
+h2{margin:0 0 4px;font-size:21px}p{margin:0 0 16px;color:#9aa4b2;font-size:13.5px}
+.l{display:grid;grid-template-columns:1fr 240px 84px;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #232b39}
+.l b{font-size:15px}.l small{display:block;color:#9aa4b2;font-size:12.5px;margin-top:2px}
+select{background:#0b0f17;color:#e6e9ef;border:1px solid #334155;border-radius:8px;padding:9px 10px;font-size:14px;width:100%}
+button{font:inherit;cursor:pointer}.bt{background:none;border:1px solid #334155;border-radius:8px;padding:8px 0;color:#cbd5e1;font-size:13px}
+.bt.ok{border-color:#10b981;color:#10b981}.bt.erro{border-color:#ef4444;color:#ef4444}
+label.ck{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;color:#cbd5e1}
+.fim{display:flex;justify-content:space-between;align-items:center;margin-top:20px}.fim small{color:#64748b}
+.salvar{background:#3b82f6;color:#fff;border:0;border-radius:8px;padding:10px 26px;font-weight:600}
+</style></head>
+<body>
+<h2>Impressoras deste computador</h2>
+<p>Cada tipo de impressão vai sempre para a impressora escolhida, sem perguntar. Deixe "Perguntar" para abrir a janela normal.</p>
+<div id="linhas"></div>
+<label class="ck"><input type="checkbox" id="comWindows"> Abrir o CenterOS junto com o Windows</label>
+<div class="fim"><small id="versao"></small><button class="salvar" id="salvar">Salvar</button></div>
+<script>
+const TIPOS = [
+  ['a4', 'OS e folhas A4', 'OS A4, relatórios, fechamento'],
+  ['cupom', 'Cupom', 'Cupom da OS, orçamento, recibo, caixa'],
+  ['etiqueta', 'Etiquetas', 'Código de barras dos produtos'],
+]
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+cfg.ler().then(({ cfg: atual, impressoras, comWindows, versao }) => {
+  document.getElementById('versao').textContent = 'Versão ' + versao
+  document.getElementById('comWindows').checked = comWindows
+  const opcoes = (sel) => '<option value="">Perguntar</option>' + impressoras.map((p) => `<option value="${esc(p.nome)}" ${p.nome === sel ? 'selected' : ''}>${esc(p.rotulo)}${p.padrao ? ' (padrão)' : ''}</option>`).join('')
+  document.getElementById('linhas').innerHTML = TIPOS.map(([t, nome, desc]) => `
+    <div class="l"><div><b>${nome}</b><small>${desc}</small></div>
+    <select id="s-${t}">${opcoes(atual[t])}</select>
+    <button class="bt" data-t="${t}">Testar</button></div>`).join('')
+  document.querySelectorAll('.bt').forEach((b) => b.onclick = async () => {
+    const nome = document.getElementById('s-' + b.dataset.t).value
+    if (!nome) return
+    b.textContent = '...'; b.className = 'bt'
+    const ok = await cfg.testar(b.dataset.t, nome)
+    b.textContent = ok ? 'Saiu ✓' : 'Falhou'; b.className = 'bt ' + (ok ? 'ok' : 'erro')
+  })
+})
+document.getElementById('salvar').onclick = async () => {
+  const c = {}
+  for (const [t] of TIPOS) c[t] = document.getElementById('s-' + t).value
+  await cfg.salvar({ cfg: c, comWindows: document.getElementById('comWindows').checked })
+  cfg.fechar()
+}
+</script>
+</body></html>

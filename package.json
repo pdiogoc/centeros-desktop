@@ -1,0 +1,27 @@
+{
+  "name": "centeros-desktop",
+  "productName": "CenterOS",
+  "version": "1.0.0",
+  "description": "CenterOS para Windows: abre o sistema e imprime direto em cada impressora",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "br.centercelulares.centeros",
+    "productName": "CenterOS",
+    "files": ["main.js", "preload.js", "impressoras.html", "impressoras-preload.js"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "CenterOS" },
+    "publish": [{ "provider": "github", "owner": "pdiogoc", "repo": "centeros-desktop", "releaseType": "release" }]
+  }
+}
