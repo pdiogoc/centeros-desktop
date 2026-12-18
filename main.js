@@ -85,7 +85,7 @@ ipcMain.handle('cfg:testar', async (_e, tipo, nome) => {
 function abrirImpressoras() {
   if (janelaCfg && !janelaCfg.isDestroyed()) return janelaCfg.focus()
   janelaCfg = new BrowserWindow({
-    width: 640, height: 430, parent: principal, modal: true, resizable: false, autoHideMenuBar: true, title: 'Impressoras',
+    width: 680, height: 520, useContentSize: true, parent: principal, modal: true, resizable: true, minWidth: 600, minHeight: 460, autoHideMenuBar: true, title: 'Impressoras',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'impressoras-preload.js'), contextIsolation: true, sandbox: true },
   })

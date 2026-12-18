@@ -1,7 +1,7 @@
 {
   "name": "centeros-desktop",
   "productName": "CenterOS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CenterOS para Windows: abre o sistema e imprime direto em cada impressora",
   "main": "main.js",
   "license": "MIT",
